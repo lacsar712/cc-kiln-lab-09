@@ -47,10 +47,25 @@ async function boot() {
   ]);
   const snap = el("pre", { className: "card" });
   const box = el("div");
+  const ledger = el("div", { className: "ledger" });
   async function reload() {
     const rows = await api("/api/贯验");
     box.innerHTML="";
-    box.append(table(["编号","入窑","硬度","色差","结论","检于"], rows.map((r)=>[r.编号,r.入窑编号,String(r.硬度),String(r.色差),chip(r.结论),r.检于])));
+    box.append(table(["编号","入窑","硬度","色差","结论","检于"], rows.map((r)=>[
+      r.编号, r.入窑编号, String(r.硬度), String(r.色差), chip(r.结论), r.检于,
+    ])));
+    // 匣册与正式簿分流：不合格结论进匣册轨，不得与正式合格簿混读。
+    const 位 = await api("/api/窑位");
+    const 不合格 = (位.阻断 || []);
+    ledger.innerHTML = "";
+    ledger.append(
+      el("h2", { text: "匣册 · 不合格阻断（与正式合格簿分流）" }),
+      不合格.length
+        ? table(["窑位","贯验","匣号","阻断中文"], 不合格.map((b)=>[
+            b.窑位, b.贯验编号, b.匣号 || "未入匣", b.阻断中文,
+          ]))
+        : el("p", { className: "hint", text: "匣册无不合格记录。" }),
+    );
   }
   app.innerHTML="";
   app.append(el("h2",{text:"出窑硬度贯验"}), form,
@@ -60,7 +75,7 @@ async function boot() {
           await api("/api/贯验",{method:"POST", body: JSON.stringify({
             编号: 编号.value, 入窑编号: 入窑编号.value, 硬度: Number(硬度.value), 色差: Number(色差.value),
           })});
-          msg.className="okmsg"; msg.textContent="贯验合格入账"; reload();
+          msg.className="okmsg"; msg.textContent="贯验入账（不合格已进匣册并阻断再装）"; reload();
         }catch(e){ msg.className="err"; msg.textContent=e.message; }
       }}),
       el("button",{className:"btn", text:"对拍当前入窑", onclick: async ()=>{
@@ -69,7 +84,7 @@ async function boot() {
           snap.textContent = JSON.stringify(r, null, 2);
         }catch(e){ msg.className="err"; msg.textContent=e.message; }
       }}),
-    ]), msg, snap, box);
+    ]), msg, snap, box, ledger);
   await reload();
 }
 boot().catch((e)=>{document.getElementById("app").textContent=e.message;});

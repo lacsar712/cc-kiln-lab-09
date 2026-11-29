@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.db import 连接, 初始化库
+from app.services import 贯验 as 贯验服
 
 
 OCCUPIED = ("在窑", "待检")
@@ -34,9 +35,10 @@ def 是否空闲(窑位: str) -> bool:
 
 def 建议窑位(前缀: str = "窑位-") -> str:
     占用 = {r["窑位"] for r in 列表占用()}
+    阻断 = 贯验服.不合格窑位集合()
     for i in range(1, 40):
         名 = f"{前缀}自动{i:02d}"
-        if 名 not in 占用:
+        if 名 not in 占用 and 名 not in 阻断:
             return 名
     return f"{前缀}溢出"
 
@@ -47,5 +49,6 @@ def 摘要() -> dict:
         "占用数": len(rows),
         "窑位数": len({r["窑位"] for r in rows}),
         "明细": rows,
+        "阻断": 贯验服.阻断明细(),
         "建议空位": 建议窑位(),
     }

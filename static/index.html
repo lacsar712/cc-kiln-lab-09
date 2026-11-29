@@ -51,6 +51,10 @@ async function boot() {
     el("p", { className: "hint", text: `${说明.产品} · ${说明.领域}/${说明.子方向} · ${说明.主链}` }),
     el("h2", { text: "窑位占用" }),
     table(["窑位", "批数"], (水位.窑位占用 || []).map((r) => [r.窑位, String(r.数)])),
+    el("h2", { text: "不合格阻断再装" }),
+    (水位.阻断明细 || []).length
+      ? el("section", { className: "grid" }, (水位.阻断明细 || []).map((b) => blockCard(b)))
+      : el("p", { className: "hint", text: "无不合格阻断窑位。" }),
     el("h2", { text: "近痕" }),
     table(["动作", "对象", "详情", "时间"], 近痕.map((r) => [r.动作, r.对象, r.详情, r.发生于])),
   );

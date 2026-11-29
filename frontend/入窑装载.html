@@ -47,6 +47,7 @@ async function boot() {
     el("label", {}, ["实测峰值", el("input", { id: "实测峰值", type: "number", value: "1240" })]),
   ]);
   const box = el("div");
+  const blockBox = el("div", { className: "grid", id: "阻断卡" });
   async function reload() {
     const rows = await api("/api/入窑");
     box.innerHTML="";
@@ -57,6 +58,15 @@ async function boot() {
         catch(e){ msg.className="err"; msg.textContent=e.message; }
       }})
     ])));
+    // 再装页列表卡片详情：闸读最新贯验结论，逐窑位可见并带匣号。
+    const 位 = await api("/api/窑位");
+    blockBox.innerHTML = "";
+    const 阻断 = 位.阻断 || [];
+    if (!阻断.length) {
+      blockBox.append(el("p", { className: "hint", text: "无不合格阻断窑位：当前全部火位可装。" }));
+    } else {
+      阻断.forEach((b) => blockBox.append(blockCard(b)));
+    }
   }
   const tools = el("div", { className: "row" }, [
     el("button", { className: "btn", text: "夹具·正常装载", onclick: async ()=>{
@@ -68,9 +78,19 @@ async function boot() {
       msg.className = r.结果==="已拦住" ? "okmsg" : "err";
       msg.textContent = `${r.结果}: ${r.错误||""}`;
     }}),
+    el("button", { className: "btn", text: "夹具·不合格再装", onclick: async ()=>{
+      try{
+        const r = await api("/api/夹具/不合格再装",{method:"POST",body:"{}"});
+        msg.className = r.结果==="已拦住" ? "okmsg" : "err";
+        msg.textContent = `${r.结果}: ${r.错误||""}`;
+        reload();
+      }catch(e){ msg.className="err"; msg.textContent=e.message; }
+    }}),
   ]);
   app.innerHTML="";
-  app.append(el("h2",{text:"入窑装载"}), form,
+  app.append(el("h2",{text:"入窑装载"}),
+    el("p",{className:"hint", text:"装载须读最新贯验结论：不合格窑位当场拒，泥坯不得再进同一火位。"}),
+    blockBox, form,
     el("button",{className:"btn primary", text:"装载入窑", onclick: async ()=>{
       try{
         await api("/api/入窑",{method:"POST", body: JSON.stringify({

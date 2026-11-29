@@ -9,6 +9,7 @@ from app.services import 入窑 as 入窑服
 from app.services import 坯批 as 坯批服
 from app.services import 工艺 as 工艺服
 from app.services import 旁路 as 旁路服
+from app.services import 贯验 as 贯验服
 
 
 def _读(名: str) -> dict:
@@ -50,3 +51,22 @@ def 造峰值不足() -> dict:
         return {"结果": "未拦住", "错误": None}
     except ValueError as exc:
         return {"结果": "已拦住", "错误": str(exc)}
+
+
+def 造不合格再装() -> dict:
+    """夹具意图：不合格窑位再装应被阻断闸拒，且不留新收据。"""
+    data = _读("入窑样例_不合格再装.json")
+    for 坯 in (data["坯批"], data["坯批二"]):
+        if not 坯批服.详情(坯["编号"]):
+            坯批服.新建(坯)
+    if not 工艺服.详情(data["工艺编号"]):
+        工艺服.新建(data["工艺"])
+    if not 入窑服.详情(data["装载"]["编号"]):
+        入窑服.装载(data["装载"])
+    if not 贯验服.详情(data["贯验"]["编号"]):
+        贯验服.提交(data["贯验"])
+    try:
+        入窑服.装载(data["再装"])
+        return {"结果": "未拦住", "错误": None}
+    except ValueError as exc:
+        return {"结果": "已拦住", "错误": str(exc), "入窑编号": data["再装"]["编号"]}

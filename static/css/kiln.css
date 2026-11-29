@@ -133,3 +133,11 @@ html, body {
   content: ""; position: absolute; left: -19px; top: 4px; width: 10px; height: 10px;
   border-radius: 50%; background: var(--accent);
 }
+
+/* kiln-09 不合格阻断再装：阻断卡 + 匣册分流 */
+.card.block { border-color: #7a2f28; box-shadow: inset 3px 0 0 var(--bad); }
+.card.block h3 { color: var(--bad); }
+.blockmsg { color: var(--bad); margin: 6px 0 0; font-size: 13px; }
+.kv { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.ledger { margin-top: 18px; }
+.ledger h2 { font-size: 15px; color: var(--muted); }

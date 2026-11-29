@@ -42,10 +42,25 @@ function el(tag, attrs = {}, children = []) {
 
 function chip(状态) {
   const c = el("span", { className: "chip", text: 状态 });
-  if (["已出", "合格", "启用", "待装"].includes(状态)) c.classList.add("ok");
-  if (["在窑", "待检", "待处置", "琥珀"].includes(状态)) c.classList.add("warn");
-  if (["旁路", "停用", "拒"].some((x) => String(状态).includes(x))) c.classList.add("bad");
+  const s = String(状态);
+  if (["已出", "合格", "启用", "待装", "绿"].includes(s)) c.classList.add("ok");
+  if (["在窑", "待检", "待处置", "琥珀"].includes(s)) c.classList.add("warn");
+  if (["旁路", "停用", "拒", "红", "不合格", "阻断"].some((x) => s.includes(x))) c.classList.add("bad");
   return c;
+}
+
+function blockCard(行) {
+  const card = el("div", { className: "card block" });
+  card.append(
+    el("h3", { text: `窑位 ${行.窑位} · 贯验不合格，阻断再装` }),
+    el("div", { className: "kv" }, [
+      el("span", { text: `贯验 ${行.贯验编号}` }),
+      el("span", { text: `匣号 ${行.匣号 || "未入匣"}` }),
+      el("span", { text: `硬度 ${行.硬度}／色差 ${行.色差}` }),
+    ]),
+    el("p", { className: "blockmsg", text: 行.阻断中文 }),
+  );
+  return card;
 }
 
 function table(headers, rows) {

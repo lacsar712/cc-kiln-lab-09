@@ -74,6 +74,45 @@ def 是否已旁路(入窑编号: str) -> bool:
         conn.close()
 
 
+def 匣号(入窑编号: str, conn=None) -> str:
+    """匣册单查：给阻断卡/再装闸补「同票」匣号，不与正式簿合并对账。"""
+    if conn is None:
+        conn = 连接()
+        close = True
+    else:
+        close = False
+    try:
+        row = conn.execute(
+            "SELECT 编号 FROM 旁路匣 WHERE 入窑编号=? AND 状态!=? "
+            "ORDER BY 入匣于 DESC LIMIT 1",
+            (入窑编号, "已作废"),
+        ).fetchone()
+        return row["编号"] if row else ""
+    finally:
+        if close:
+            conn.close()
+
+
+def 待处置阻断(conn=None) -> list[dict]:
+    """废品窗放大后入匣的窑位：匣册单读，供再装闸补阻断中文。"""
+    if conn is None:
+        初始化库()
+        conn = 连接()
+        close = True
+    else:
+        close = False
+    try:
+        rows = conn.execute(
+            "SELECT i.窑位, i.编号 AS 入窑编号, b.编号 AS 匣号, b.原因 "
+            "FROM 旁路匣 b JOIN 入窑批 i ON i.编号=b.入窑编号 "
+            "WHERE b.状态='待处置' ORDER BY b.入匣于 DESC"
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        if close:
+            conn.close()
+
+
 def 断言可贯验(入窑编号: str) -> None:
     if 窑规服.整值("旁路后禁贯验", 1) == 1 and 是否已旁路(入窑编号):
         raise ValueError("已入旁路匣，禁止出窑贯验")

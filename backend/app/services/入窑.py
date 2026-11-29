@@ -7,6 +7,36 @@ from app.db import 连接, 初始化库
 from app.services import 坯批 as 坯批服
 from app.services import 工艺 as 工艺服
 from app.services import 窑规 as 窑规服
+from app.services import 说明 as 说明服
+
+
+def _不合格阻断(窑位: str, conn=None) -> str:
+    """装载闸读最新贯验结论：不合格窑位当场拒，返回共票中文。
+
+    单向依赖：入窑读贯验的「不合格窑位集合」(甲口窑火快照)；
+    匣号从匣册单查同票，不合并查询；贯验不回读入窑闸，避免倒回读。
+    conn 复用闸的写事务连接，禁止另开写连接被锁。
+    """
+    from app.services import 贯验 as 贯验服
+    from app.services import 旁路 as 旁路服
+
+    for 行 in 贯验服.不合格明细(conn):
+        if 行["窑位"] == 窑位:
+            return 说明服.阻断再装(
+                窑位,
+                行["贯验编号"],
+                旁路服.匣号(行["入窑编号"], conn),
+                行["硬度"],
+                行["色差"],
+            )
+    # 匣底废品窗放大：窑位已入匣待处置，同样按火位阻断，中文留匣号。
+    for 行 in 旁路服.待处置阻断(conn):
+        if 行["窑位"] == 窑位:
+            return (
+                f"窑位 {窑位} 已入旁路匣待处置（匣号{行['匣号']}，原因{行['原因']}），"
+                "阻断再装：泥坯不得再进同一火位"
+            )
+    return ""
 
 
 def 列表() -> list[dict]:
@@ -54,8 +84,14 @@ def 装载(payload: dict) -> dict:
         raise ValueError("实测峰值相对工艺峰值偏低超过容差")
     conn = 连接()
     try:
+        # 写锁前置：闸查与落库同一事务，双路抢装不得各留收据。
+        conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT 1 FROM 入窑批 WHERE 编号=?", (编号,)).fetchone():
             raise ValueError("入窑批编号已存在")
+        # 不合格阻断再装：读最新贯验结论，当场拒并给共票中文。
+        阻断 = _不合格阻断(窑位, conn)
+        if 阻断:
+            raise ValueError(阻断)
         if 窑规服.整值("同窑位禁复装", 1) == 1:
             占 = conn.execute(
                 "SELECT 编号 FROM 入窑批 WHERE 窑位=? AND 状态 IN ('在窑','待检')",

@@ -345,6 +345,17 @@ def api_夹具峰值():
     return jsonify(夹具服.造峰值不足())
 
 
+@app.post("/api/夹具/不合格再装")
+def api_夹具不合格再装():
+    err = _护()
+    if err:
+        return err
+    try:
+        return jsonify(夹具服.造不合格再装())
+    except ValueError as exc:
+        return jsonify({"错误": str(exc)}), 400
+
+
 
 
 @app.get("/api/窑位")
